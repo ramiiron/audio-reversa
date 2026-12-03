@@ -1,0 +1,105 @@
+:root {
+  --bg: #FAF6F0;
+  --card: #FFFFFF;
+  --card2: #F1E9DE;
+  --ink: #1F1B16;
+  --muted: #8A7D6B;
+  --line: #E7DCCB;
+  --accent: #DE5522;
+  --accent-dark: #B63F14;
+  --accent-soft: #FBE9DF;
+  --rec: #D93A2B;
+  --rec-dark: #B02A1F;
+  --shadow: 0 10px 30px rgba(31, 27, 22, .08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));
+  max-width: 520px;
+  margin: 0 auto;
+}
+.hidden { display: none !important; }
+
+/* ---------- Actualización ---------- */
+.update-pill {
+  position: sticky; top: 8px; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--ink); color: #fff;
+  border-radius: 999px; padding: 9px 10px 9px 18px;
+  font-size: 14px; font-weight: 600; box-shadow: var(--shadow);
+  margin-bottom: 12px;
+}
+.update-pill button {
+  background: var(--accent); color: #fff; border: none; cursor: pointer;
+  font: inherit; font-size: 13.5px; font-weight: 700;
+  padding: 8px 16px; border-radius: 999px;
+}
+
+/* ---------- Encabezado ---------- */
+.app-header { text-align: center; padding: 12px 0 4px; }
+.app-title { font-size: 27px; font-weight: 800; letter-spacing: -.4px; }
+.app-sub { color: var(--muted); font-size: 14.5px; margin-top: 3px; }
+
+/* ---------- Grabación ---------- */
+.rec-zone { display: flex; flex-direction: column; align-items: center; padding: 30px 0 22px; }
+.rec-btn {
+  width: 104px; height: 104px; border-radius: 50%;
+  background: var(--rec); border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 28px rgba(217, 58, 43, .35);
+  transition: transform .12s ease, background .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rec-btn:active { transform: scale(.95); }
+.rec-btn.recording { background: var(--rec-dark); animation: pulse 1.3s ease-in-out infinite; }
+.rec-stop { width: 30px; height: 30px; border-radius: 7px; background: #fff; display: block; }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 12px 28px rgba(217, 58, 43, .35), 0 0 0 0 rgba(217, 58, 43, .35); }
+  50% { box-shadow: 0 12px 28px rgba(217, 58, 43, .35), 0 0 0 16px rgba(217, 58, 43, 0); }
+}
+.rec-label { margin-top: 16px; font-size: 16.5px; font-weight: 700; }
+.rec-time { margin-top: 4px; font-size: 15px; color: var(--rec-dark); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------- Onda ---------- */
+.wave-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: var(--shadow); padding: 18px 16px 14px;
+}
+#wave { width: 100%; height: 84px; display: block; }
+.progress-track { height: 5px; background: var(--card2); border-radius: 99px; margin-top: 12px; overflow: hidden; }
+.progress-bar { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; }
+.wave-hint { text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px; }
+
+/* ---------- Reproducción ---------- */
+.play-zone { margin-top: 18px; }
+.play-row { display: flex; gap: 12px; }
+.play-btn {
+  flex: 1; border: none; cursor: pointer; border-radius: 18px;
+  padding: 20px 10px; font: inherit; font-size: 17.5px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  transition: transform .12s ease, opacity .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.play-btn:active { transform: scale(.97); }
+.play-normal { background: var(--ink); color: #fff; }
+.play-reverse { background: var(--accent); color: #fff; box-shadow: 0 10px 24px rgba(222, 85, 34, .3); }
+.play-btn.playing { opacity: .82; outline: 3px solid rgba(31, 27, 22, .18); outline-offset: 2px; }
+.share-btn {
+  width: 100%; margin-top: 12px; background: var(--card); color: var(--ink);
+  border: 1.5px solid var(--line); border-radius: 16px; padding: 15px;
+  font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer;
+}
+.share-btn:active { background: var(--card2); }
+.new-btn {
+  width: 100%; margin-top: 6px; background: none; border: none; color: var(--muted);
+  font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; padding: 10px;
+}
+
+/* ---------- Pie ---------- */
+.foot-note { text-align: center; color: var(--muted); font-size: 13px; margin-top: 26px; line-height: 1.45; }
+.foot-ver { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 6px; opacity: .7; }

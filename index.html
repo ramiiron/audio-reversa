@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audio Reversa</title>
+<meta name="description" content="Graba tu voz, escúchala y escúchala al revés. Sin anuncios, sin cuentas, todo en tu teléfono.">
+<meta name="theme-color" content="#FAF6F0">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="updatePill" class="update-pill hidden">
+  <span>Hay una versión nueva</span>
+  <button id="updateBtn" type="button">Actualizar</button>
+</div>
+
+<header class="app-header">
+  <div class="app-title">Audio Reversa</div>
+  <div class="app-sub">Graba, escucha y escucha al revés</div>
+</header>
+
+<main>
+  <section class="rec-zone">
+    <button id="btnRec" class="rec-btn" type="button" aria-label="Grabar">
+      <svg id="recIconMic" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>
+      <span id="recIconStop" class="rec-stop hidden"></span>
+    </button>
+    <div id="recLabel" class="rec-label">Toca para grabar</div>
+    <div id="recTime" class="rec-time hidden">0:00</div>
+  </section>
+
+  <section class="wave-card">
+    <canvas id="wave"></canvas>
+    <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+    <div id="waveHint" class="wave-hint">Tu grabación aparecerá aquí</div>
+  </section>
+
+  <section id="playZone" class="play-zone hidden">
+    <div class="play-row">
+      <button id="btnPlay" class="play-btn play-normal" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.2 1.2 0 0 0 0-2L8.8 3.9C8 3.4 7 4 7 4.8z" fill="currentColor"/></svg>
+        <span id="btnPlayTxt">Reproducir</span>
+      </button>
+      <button id="btnRev" class="play-btn play-reverse" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M11 5.5v13L2.8 12zM21 5.5v13L12.8 12z" fill="currentColor"/></svg>
+        <span id="btnRevTxt">Reversa</span>
+      </button>
+    </div>
+    <button id="btnShare" class="share-btn" type="button">Compartir el audio al revés</button>
+    <button id="btnNew" class="new-btn" type="button">Grabar de nuevo</button>
+  </section>
+
+  <p class="foot-note">Sin anuncios y sin cuentas. Todo pasa en tu teléfono, nada se sube a internet.</p>
+  <p class="foot-ver">Audio Reversa v<span id="verTxt">1.0</span></p>
+</main>
+
+<script src="./app.js"></script>
+</body>
+</html>
