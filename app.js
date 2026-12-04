@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const MAX_REC_SECONDS = 120;
 
 /* ================= Utilidades puras ================= */
@@ -78,14 +78,36 @@ let phase = 'idle'; // idle | recording | ready
 let mediaRecorder = null;
 let recChunks = [];
 let recStream = null;
-let analyser = null;
 let liveRAF = null;
 let recStartedAt = 0;
 let recTimer = null;
 let origBuffer = null;
 let revBuffer = null;
-let playing = null; // { src, kind: 'normal' | 'reverse' }
+let playing = null; // { kind: 'normal' | 'reverse', duration }
 let playRAF = null;
+let player = null; // HTMLAudioElement: iOS lo manda a los parlantes
+let playUrls = { normal: null, reverse: null };
+
+function ensurePlayer() {
+  if (!player) {
+    player = new Audio();
+    player.preload = 'auto';
+    player.addEventListener('ended', () => {
+      playing = null;
+      stopProgress();
+      render();
+    });
+  }
+  return player;
+}
+
+// En iOS, tras usar el micrófono la salida queda en modo llamada y el sonido
+// sale por el auricular del oído. Hay que pedir modo reproducción (parlantes).
+function setAudioSession(type) {
+  try {
+    if ('audioSession' in navigator && navigator.audioSession) navigator.audioSession.type = type;
+  } catch (e) {}
+}
 
 function audioCtx() {
   if (!actx) {
@@ -119,13 +141,7 @@ async function startRecording() {
   }
   mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
   mediaRecorder.onstop = onRecordingStopped;
-  const ctx = audioCtx();
-  try {
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    const srcNode = ctx.createMediaStreamSource(stream);
-    srcNode.connect(analyser);
-  } catch (e) { analyser = null; }
+  setAudioSession('play-and-record');
   origBuffer = null;
   revBuffer = null;
   phase = 'recording';
@@ -171,6 +187,11 @@ async function onRecordingStopped() {
     const ctx = audioCtx();
     origBuffer = await decodeAudio(ctx, ab.slice(0));
     revBuffer = reverseBuffer(ctx, origBuffer);
+    if (playUrls.normal) URL.revokeObjectURL(playUrls.normal);
+    if (playUrls.reverse) URL.revokeObjectURL(playUrls.reverse);
+    playUrls.normal = URL.createObjectURL(bufferToWav(origBuffer));
+    playUrls.reverse = URL.createObjectURL(bufferToWav(revBuffer));
+    setAudioSession('playback');
     phase = 'ready';
   } catch (e) {
     phase = 'idle';
@@ -182,39 +203,42 @@ async function onRecordingStopped() {
 
 /* ================= Reproducción ================= */
 
-function playBuffer(buf, kind) {
-  const ctx = audioCtx();
+function playBuffer(kind) {
+  const url = kind === 'reverse' ? playUrls.reverse : playUrls.normal;
+  const buf = kind === 'reverse' ? revBuffer : origBuffer;
+  if (!url || !buf) return;
+  setAudioSession('playback');
   stopPlayback();
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  src.connect(ctx.destination);
-  const info = { src, kind, startedAt: ctx.currentTime, duration: buf.duration };
+  const p = ensurePlayer();
+  const info = { kind, duration: buf.duration };
   playing = info;
-  src.onended = () => {
-    if (playing === info) { playing = null; stopProgress(); render(); }
-  };
-  src.start();
+  try { p.pause(); } catch (e) {}
+  p.src = url;
+  p.currentTime = 0;
+  const pr = p.play();
+  if (pr && typeof pr.catch === 'function') {
+    pr.catch(() => { if (playing === info) { playing = null; stopProgress(); render(); } });
+  }
   render();
   startProgress(info);
 }
 
 function stopPlayback() {
-  if (playing) {
-    const p = playing;
-    playing = null;
-    try { p.src.onended = null; p.src.stop(); } catch (e) {}
+  if (player) {
+    try { player.pause(); player.currentTime = 0; } catch (e) {}
   }
+  playing = null;
   stopProgress();
 }
 
 function startProgress(info) {
   stopProgress();
   const step = () => {
-    if (!playing || playing !== info) return;
-    const elapsed = audioCtx().currentTime - info.startedAt;
-    const pct = Math.min(100, (elapsed / info.duration) * 100);
+    if (!playing || playing !== info || !player) return;
+    const elapsed = player.currentTime || 0;
+    const pct = info.duration ? Math.min(100, (elapsed / info.duration) * 100) : 0;
     $('progressBar').style.width = pct + '%';
-    if (elapsed < info.duration) playRAF = requestAnimationFrame(step);
+    if (!player.paused && !player.ended) playRAF = requestAnimationFrame(step);
   };
   playRAF = requestAnimationFrame(step);
 }
@@ -228,7 +252,7 @@ function stopProgress() {
 function togglePlay(kind) {
   if (!origBuffer || !revBuffer) return;
   if (playing && playing.kind === kind) { stopPlayback(); render(); return; }
-  playBuffer(kind === 'reverse' ? revBuffer : origBuffer, kind);
+  playBuffer(kind);
 }
 
 /* ================= Compartir ================= */
@@ -289,25 +313,24 @@ function drawWave() {
 
 function drawLiveWave() {
   const canvas = $('wave');
-  if (!canvas || !analyser) return;
+  if (!canvas) return;
   const g = canvas.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth || 320;
   const h = canvas.clientHeight || 84;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const buf = new Uint8Array(analyser.fftSize);
+  const bars = 36;
+  const bw = w / bars;
   const draw = () => {
     if (phase !== 'recording') return;
-    analyser.getByteTimeDomainData(buf);
+    const t = Date.now() / 280;
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#D93A2B';
-    const bars = 36;
-    const bw = w / bars;
     for (let i = 0; i < bars; i++) {
-      const v = buf[Math.floor((i / bars) * buf.length)] || 128;
-      const amp = Math.abs(v - 128) / 128;
-      const bh = Math.max(4, amp * h * 1.6);
+      const a = Math.sin(t * 1.7 + i * 0.55) * 0.5 + 0.5;
+      const b = Math.sin(t * 0.9 + i * 1.35) * 0.5 + 0.5;
+      const bh = Math.max(5, (0.15 + a * b * 0.85) * h * 0.82);
       g.fillRect(i * bw + bw * 0.22, (h - bh) / 2, bw * 0.56, bh);
     }
     liveRAF = requestAnimationFrame(draw);
@@ -376,6 +399,8 @@ function init() {
     stopPlayback();
     origBuffer = null;
     revBuffer = null;
+    if (playUrls.normal) { URL.revokeObjectURL(playUrls.normal); playUrls.normal = null; }
+    if (playUrls.reverse) { URL.revokeObjectURL(playUrls.reverse); playUrls.reverse = null; }
     phase = 'idle';
     render();
     drawWave();
