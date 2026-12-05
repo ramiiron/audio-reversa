@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const MAX_REC_SECONDS = 120;
 
 /* ================= Utilidades puras ================= */
@@ -124,12 +124,20 @@ function $(id) { return document.getElementById(id); }
 
 async function startRecording() {
   stopPlayback();
-  let stream;
+  setAudioSession('play-and-record');
+  let stream = null;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (e) {
-    alert('No pude acceder al micrófono. Revisa el permiso de micrófono para este sitio en los ajustes del navegador.');
-    return;
+  } catch (e1) {
+    // El cambio de modo de la sesión puede demorar un instante en iOS: un reintento.
+    await new Promise(r => setTimeout(r, 300));
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e2) {
+      setAudioSession('auto');
+      alert('No pude acceder al micrófono. Revisa el permiso de micrófono para este sitio en los ajustes del navegador.');
+      return;
+    }
   }
   recStream = stream;
   recChunks = [];
@@ -141,7 +149,6 @@ async function startRecording() {
   }
   mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
   mediaRecorder.onstop = onRecordingStopped;
-  setAudioSession('play-and-record');
   origBuffer = null;
   revBuffer = null;
   phase = 'recording';
